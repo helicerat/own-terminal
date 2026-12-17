@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>terminal</title><link rel="icon" href="data:,">
+<script src="/static/lightweight-charts.js"></script>
+<style>
+:root{--bg:#000;--am:#ffa028;--am2:#f68a1e;--wh:#f2f2f2;--dim:#8a8a8a;--up:#2fd16b;--dn:#ff4545;--hd:#0b2c6e;--hd2:#14408f;--ln:#262626;--cy:#5ac8ff;--yl:#ffe14d}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:var(--bg);color:var(--am);font:13px/1.32 "JetBrains Mono","Cascadia Mono",Consolas,Menlo,monospace;display:flex;flex-direction:column;overflow:hidden}
+#top{display:flex;align-items:center;gap:10px;padding:5px 8px;background:#0d0d0d;border-bottom:1px solid var(--ln)}
+#cl{flex:1;display:flex;align-items:center;background:var(--yl);color:#000;padding:3px 8px;max-width:900px}
+#cl b{margin-right:6px}#in{flex:1;background:transparent;border:0;outline:0;color:#000;font:700 15px "JetBrains Mono",Consolas,monospace;text-transform:uppercase}
+#clock{color:var(--wh);margin-left:auto}#brand{color:var(--am);font-weight:700}
+#keys{display:flex;gap:4px;padding:4px 8px;background:#0d0d0d;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+#keys span{background:#3a0f0f;color:var(--wh);padding:1px 7px;cursor:pointer;font-size:12px}#keys span b{color:var(--am);font-weight:700;margin-right:4px}
+#g{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px;padding:4px}
+.p{border:1px solid var(--ln);display:flex;flex-direction:column;min-height:0;min-width:0;background:#030303}
+.p.on{border-color:var(--am2)}
+.ph{display:flex;align-items:baseline;gap:10px;background:var(--hd);padding:3px 8px;color:var(--wh);font-weight:700;white-space:nowrap;overflow:hidden}
+.ph .n{color:var(--am);font-weight:700;overflow:hidden;text-overflow:ellipsis}.ph .src{margin-left:auto;color:#b9c6e6;font-weight:400;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.pb{flex:1;min-height:0;position:relative;overflow:hidden;padding:4px 8px}
+.chart{position:absolute;inset:0}
+.sec{margin:2px 0 6px}.sec h4{color:var(--am);font-weight:700;font-size:12.5px;border-bottom:1px solid #3b2a10;margin-bottom:2px;padding-bottom:1px}
+table.t{border-collapse:collapse;width:100%}.t td,.t th{padding:1px 6px 1px 0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+.t th{color:var(--cy);font-weight:700;font-size:12px}.t td{color:var(--wh)}.t td:first-child{color:var(--am)}
+.t td.u{color:var(--up)}.t td.d{color:var(--dn)}.t tr.mk td{background:#26200a}
+.kv .t td:last-child{text-align:right}
+.news div{display:flex;gap:10px;padding:1px 0;border-bottom:1px solid #141414}.news i{font-style:normal;color:var(--dim);flex:none;width:132px}.news span{color:var(--wh)}
+pre{white-space:pre-wrap;color:var(--wh);font:12.5px/1.45 "JetBrains Mono",Consolas,monospace}
+pre.code{white-space:pre;color:#c9c9c9;font-size:11.8px;line-height:1.38}
+.code .k{color:#ff79c6}.code .s{color:#f1fa8c}.code .c{color:#6f7f9f}.code .f{color:#8be9fd}
+.bar{display:flex;align-items:center;gap:8px;margin:2px 0}.bar s{width:70px;text-decoration:none;color:var(--am)}.bar u{height:11px}
+#msg{padding:3px 8px;background:#0d0d0d;border-top:1px solid var(--ln);color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden}
+#msg b{color:var(--am)}
+</style></head><body>
+<div id="top"><div id="cl"><b>&gt;</b><input id="in" spellcheck="false" autofocus placeholder="NVDA US Equity GP <GO>   or   NEW and what you want to see" autocomplete="off"></div>
+<span id="brand">OWN TERMINAL</span><span id="clock"></span></div>
+<div id="keys"></div>
+<div id="g"><div class="p on"></div><div class="p"></div><div class="p"></div><div class="p"></div></div>
+<div id="msg"><b>HELP</b> functions &nbsp; <b>NEW</b> &lt;request&gt; writes one &nbsp; <b>/api?cmd=</b> same panels for your bot &nbsp; <b>mcp_server.py</b> same panels for any AI</div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const panes=[...document.querySelectorAll('.p')];let cur=0;const charts=new Map();
+panes.forEach((p,i)=>p.onclick=()=>focus(i));
+function focus(i){panes.forEach(p=>p.classList.remove('on'));panes[i].classList.add('on');cur=i}
+const KEYS=['GP','GIP','DES','FA','ERN','OMON','CN','ECO','WEI','GC','EQS','COMP','PM','DESK','WHY','NEW','HELP'];
+const ALONE=['ECO','WEI','GC','EQS','HELP'],ASK={NEW:'NEW ',COMP:'COMP ',PM:'PM '};
+$('#keys').innerHTML=KEYS.map((k,i)=>`<span data-k="${k}"><b>${i+1})</b>${k}</span>`).join('');
+document.querySelectorAll('#keys span').forEach(s=>s.onclick=()=>{const k=s.dataset.k;if(ASK[k]){$('#in').value=ASK[k];$('#in').focus();return}
+ go(ALONE.includes(k)?k:(window.sym||'NVDA')+' '+k)});
+const call=c=>fetch('/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:c})}).then(r=>r.json());
+const cls=v=>/^\+/.test(v)?'u':/^-\d/.test(v)?'d':'';
+function head(p,r,extra){return `<div class="ph"><span class="n">${esc(r.title)}</span>${extra||''}<span class="src">${esc(r.source)} &middot; ${esc(r.as_of)}</span></div>`}
+function tbl(cols,rows,mark){return `<table class="t">${cols?`<tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>`:''}${rows.map(r=>`<tr class="${mark&&r.includes(mark)?'mk':''}">${r.map(c=>`<td class="${cls(String(c))}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`}
+function svgLines(x,data,W,H){const all=Object.values(data).flat().filter(v=>v!=null&&isFinite(v));if(!all.length)return'';const lo=Math.min(...all),hi=Math.max(...all),n=x.length,X=k=>44+k*(W-56)/Math.max(1,n-1),Y=v=>H-20-(v-lo)/((hi-lo)||1)*(H-40),C=['#ffa028','#5ac8ff','#2fd16b','#ff4545','#c792ea','#f2f2f2'],f=v=>Math.abs(v)>=1000?v.toFixed(0):v.toFixed(2);
+ return `<svg width="${W}" height="${H}">`+[lo,(lo+hi)/2,hi].map(v=>`<text x="0" y="${Y(v)+4}" fill="#8a8a8a" font-size="11">${f(v)}</text><line x1="44" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d1d1d"/>`).join('')+
+ x.map((l,k)=>k%Math.ceil(n/8)===0?`<text x="${X(k)-10}" y="${H-4}" fill="#8a8a8a" font-size="10.5">${esc(l)}</text>`:'').join('')+
+ Object.entries(data).map(([k,v],q)=>{let d='',pen=false;v.forEach((y,i)=>{if(y==null||!isFinite(y)){pen=false;return}d+=(pen?'L':'M')+X(i)+','+Y(y);pen=true});return `<path fill="none" stroke="${C[q%6]}" stroke-width="2" d="${d}"/><text x="${50+q*Math.min(170,(W-60)/Object.keys(data).length)}" y="12" fill="${C[q%6]}" font-size="11.5">${esc(k)}</text>`}).join('')+'</svg>'}
+const HL=s=>esc(s).replace(/(#.*)$/gm,'\u0001$1\u0002').replace(/("[^"\n]*"|'[^'\n]*')/g,'\u0003$1\u0002').replace(/\b(def|return|for|in|if|not|import|as|else|elif|try|except|and|or|lambda|from|while|None|True|False)\b/g,'\u0004$1\u0002').replace(/\b(run|bars|annual|options|fred|now|len|round|sorted|abs|mean|rolling|shift|dropna|pct_change)(?=\()/g,'\u0005$1\u0002').replace(/\u0001/g,'<span class="c">').replace(/\u0003/g,'<span class="s">').replace(/\u0004/g,'<span class="k">').replace(/\u0005/g,'<span class="f">').replace(/\u0002/g,'</span>');
+function render(i,r){const p=panes[i];if(charts.has(i)){charts.get(i).remove();charts.delete(i)}
+ if(r.error){p.innerHTML=`<div class="ph"><span class="n">${r.kind==='note'?'':'ERROR'}&nbsp;</span></div><div class="pb"><pre style="color:var(--${r.kind==='note'?'am':'dn'})">${esc(r.error)}</pre></div>`;return}
+ const extra=r.seconds?`<span style="color:var(--yl);font-weight:400">wrote ${esc(r.name)}, ${esc(r.attempts)} ${r.attempts>1?'tries':'try'}, ${r.seconds} s</span>`:'';
+ if(r.type==='candles'){p.innerHTML=head(p,r,`<span style="color:var(--wh);font-weight:400">${esc(r.name)} &nbsp; ${esc(r.price)} ${esc(r.currency)}</span>`+Object.keys(r.ma).map((k,q)=>`<span style="color:${['#ffe14d','#5ac8ff'][q]};font-weight:400">${k}</span>`).join(''))+`<div class="pb" style="padding:0"><div class="chart"></div></div>`;
+  const L=LightweightCharts,box=p.querySelector('.chart'),c=L.createChart(box,{width:box.clientWidth,height:box.clientHeight,localization:{locale:'en-US',dateFormat:'yyyy-MM-dd'},layout:{background:{color:'#000'},textColor:'#ffa028',fontFamily:'JetBrains Mono, Consolas, monospace',fontSize:11},grid:{vertLines:{color:'#141414'},horzLines:{color:'#141414'}},rightPriceScale:{borderColor:'#262626',scaleMargins:{top:.08,bottom:.22}},timeScale:{borderColor:'#262626',timeVisible:!!r.intraday,secondsVisible:false},crosshair:{mode:0}});charts.set(i,c);
+  const s=c.addSeries(L.CandlestickSeries,{upColor:'#2fd16b',downColor:'#ff4545',borderVisible:false,wickUpColor:'#2fd16b',wickDownColor:'#ff4545',priceLineColor:'#ffe14d',priceFormat:r.price<10?{type:'price',precision:4,minMove:.0001}:{type:'price',precision:2,minMove:.01}});s.setData(r.data.map(b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close})));
+  const v=c.addSeries(L.HistogramSeries,{priceScaleId:'v',lastValueVisible:false,priceLineVisible:false});c.priceScale('v').applyOptions({scaleMargins:{top:.82,bottom:0}});v.setData(r.data.map(b=>({time:b.time,value:b.volume,color:b.close>=b.open?'rgba(47,209,107,.35)':'rgba(255,69,69,.35)'})));
+  Object.keys(r.ma).map((k,q)=>[k,['#ffe14d','#5ac8ff'][q]]).forEach(([k,col])=>{const m=c.addSeries(L.LineSeries,{color:col,lineWidth:1.5,lastValueVisible:false,priceLineVisible:false});m.setData(r.ma[k].map(([t,y])=>({time:t,value:y})))});
+  if(r.levels){s.createPriceLine({price:r.levels.poc,color:'#ffa028',lineWidth:1,lineStyle:2,title:'most traded 120d'});s.createPriceLine({price:r.levels.va[1],color:'#7a5320',lineWidth:1,lineStyle:3,title:'value area'});s.createPriceLine({price:r.levels.va[0],color:'#7a5320',lineWidth:1,lineStyle:3,title:''})}
+  new ResizeObserver(()=>c.resize(box.clientWidth,box.clientHeight)).observe(box);c.timeScale().fitContent();window.sym=r.title.split(' ')[0];return}
+ let body='';
+ if(r.type==='sheet')body=r.sections.map(s=>`<div class="sec">${s.title?`<h4>${esc(s.title)}</h4>`:''}${s.lines?svgLines(s.lines.x,s.lines.data,Math.max(320,p.clientWidth-24),120):tbl(s.cols,s.rows||[],s.mark)}</div>`).join('');
+ else if(r.type==='table')body=`<div class="kv">${tbl(null,r.data)}</div>`;
+ else if(r.type==='news')body=`<div class="news">${r.data.map(x=>`<div><i>${esc(x.time)}</i><span>${esc(x.title)}</span></div>`).join('')}</div>`;
+ else if(r.type==='bars'){const m=Math.max(...r.data.map(x=>Math.abs(x[1])))||1;body=r.data.map(x=>`<div class="bar"><s>${esc(x[0])}</s><u style="width:${Math.abs(x[1])/m*65}%;background:${x[1]<0?'var(--dn)':'var(--am)'}"></u><span style="color:var(--wh)">${x[1]}</span></div>`).join('')}
+ else if(r.type==='lines')body=svgLines(r.x,r.data,Math.max(320,p.clientWidth-24),Math.max(160,p.clientHeight-50));
+ else if(r.type==='text')body=`<pre style="font-size:14.5px;line-height:1.5">${esc(r.data)}</pre>`;
+ else if(r.type==='code')body=`<pre class="code">${HL(r.data)}</pre>`;
+ p.innerHTML=head(p,r,extra)+`<div class="pb" style="overflow:auto">${body}</div>`}
+// cmds remembers what each pane shows, so it can refresh itself and come back after a reload
+const cmds=[null,null,null,null],seen=['','','',''],past=[];let at=0;
+const LIVE=/\b(GP|GIP|OMON|CN|NEWS|RISK|WEI|COMP|PM|ALERTS)\b/i,SLOW=/^\s*(NEW|EDIT|DELETE|ALERT)\b/i;
+const keep=()=>localStorage.setItem('panes',JSON.stringify(cmds));
+async function load(i,c){const r=await call(c).catch(()=>({error:'The terminal is not running. Start it with: python terminal.py',kind:'note'}));seen[i]=JSON.stringify(r);render(i,r);return r}
+async function go(c){const i=cur;panes[i].innerHTML=`<div class="ph"><span class="n">${esc(c.toUpperCase())}</span></div><div class="pb"><pre style="color:var(--dim)">working...</pre></div>`;
+ focus((i+1)%4);const r=await load(i,c);
+ if(r.code){const j=(i+1)%4;cmds[i]=r.name;cmds[j]=null;render(j,{type:'code',title:`${r.name}  written by NEW`,source:`panels/${r.name.toLowerCase()}.py`,as_of:`asked: ${r.ask}`,data:r.code});focus((i+2)%4)}
+ else cmds[i]=SLOW.test(c)||r.error?null:c;
+ keep();return r}
+async function refresh(){if(document.hidden)return;for(let i=0;i<4;i++){const c=cmds[i];if(!c||!LIVE.test(c))continue;const r=await call(c).catch(()=>null);
+ if(r&&!r.error&&cmds[i]===c&&JSON.stringify(r)!==seen[i]){seen[i]=JSON.stringify(r);render(i,r)}}}
+setInterval(refresh,60000);
+$('#in').addEventListener('keydown',e=>{const v=e.target.value.trim();
+ if(e.key==='Enter'){e.target.value='';if(v){past.push(v);at=past.length;go(v)}}
+ else if(e.key==='ArrowUp'&&at>0){e.preventDefault();e.target.value=past[--at]}
+ else if(e.key==='ArrowDown'){e.preventDefault();at=Math.min(at+1,past.length);e.target.value=past[at]||''}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#in').focus();if(e.altKey&&'1234'.includes(e.key)){e.preventDefault();focus(+e.key-1);$('#in').focus()}});
+if(!location.hash.includes('empty')){let saved=null;try{saved=JSON.parse(localStorage.getItem('panes'))}catch{}
+ const start=Array.isArray(saved)&&saved.some(Boolean)?saved:['NVDA GP','WEI','ECO','NVDA CN'];start.forEach((c,i)=>{if(c&&!/\b(DESK|BUFFETT|WHY)\b/i.test(c)){cmds[i]=c;panes[i].innerHTML=`<div class="ph"><span class="n">${esc(c)}</span></div><div class="pb"><pre style="color:var(--dim)">working...</pre></div>`;load(i,c)}})}
+setInterval(()=>$('#clock').textContent='NY '+new Date().toLocaleTimeString('en-US',{hour12:false,timeZone:'America/New_York'}),1000);
+window.go=go;window.focusPane=focus;window.render=render;
+</script></body></html>

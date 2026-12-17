@@ -1,0 +1,5 @@
+.env
+alerts.json
+__pycache__/
+panels/*.bak
+panels/*.tmp
